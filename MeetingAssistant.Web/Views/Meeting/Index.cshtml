@@ -1,0 +1,321 @@
+@model List<MeetingAssistant.Web.Models.Meeting>
+@{
+    ViewData["Title"] = "Meetings";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Meetings - Meeting Assistant</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet" />
+    <style>
+        body { background: #f0f2f5; font-family: 'Segoe UI', sans-serif; }
+        .sidebar {
+            width: 260px;
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            position: fixed;
+            left: 0; top: 0;
+            padding: 24px 0;
+            color: white;
+        }
+        .sidebar-brand {
+            padding: 0 24px 24px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            margin-bottom: 16px;
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+        .sidebar-nav a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 24px;
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            transition: all 0.2s;
+            font-size: 0.95rem;
+        }
+        .sidebar-nav a:hover, .sidebar-nav a.active {
+            background: rgba(255,255,255,0.15);
+            color: white;
+        }
+        .main-content { margin-left: 260px; padding: 32px; }
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+        .search-bar {
+            background: white;
+            border-radius: 16px;
+            padding: 20px 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            margin-bottom: 20px;
+        }
+        .form-control, .form-select {
+            border-radius: 10px;
+            border: 1.5px solid #e0e0e0;
+            padding: 10px 14px;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102,126,234,0.15);
+        }
+        .meeting-card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            transition: transform 0.2s;
+        }
+        .meeting-card:hover { transform: translateY(-2px); }
+        .meeting-date-box {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-radius: 12px;
+            padding: 10px 14px;
+            text-align: center;
+            min-width: 56px;
+        }
+        .meeting-date-box .day { font-size: 1.5rem; font-weight: 700; line-height: 1; }
+        .meeting-date-box .month { font-size: 0.75rem; }
+        .status-badge {
+            border-radius: 20px;
+            padding: 4px 14px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        .status-Upcoming { background: #e8f4fd; color: #0d6efd; }
+        .status-Completed { background: #e8f8e8; color: #198754; }
+        .status-Cancelled { background: #fde8e8; color: #dc3545; }
+        .status-InProgress { background: #fff3e0; color: #f57c00; }
+        .empty-state {
+            text-align: center;
+            padding: 64px;
+            color: #aaa;
+            background: white;
+            border-radius: 16px;
+        }
+        .empty-state i { font-size: 3rem; margin-bottom: 16px; }
+        .results-info { color: #888; font-size: 0.9rem; margin-bottom: 16px; }
+        .btn-search {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-weight: 600;
+            padding: 10px 20px;
+        }
+        .calendar-provider-badge {
+            border-radius: 20px;
+            padding: 3px 10px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .provider-Google { background: #e8f4fd; color: #0d6efd; }
+        .provider-Microsoft { background: #e8f0fe; color: #0078d4; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-brand">🤝 MeetingAssistant</div>
+        <nav class="sidebar-nav">
+            <a href="/Dashboard/Analytics"><i class="bi bi-bar-chart"></i> Analytics</a>
+            <a href="/Meeting" class="active"><i class="bi bi-camera-video"></i> Meetings</a>
+            <a href="/Transcript"><i class="bi bi-file-text"></i> Transcripts</a>
+            <a href="/ActionItem"><i class="bi bi-check2-square"></i> Action Items</a>
+            <a href="/Profile"><i class="bi bi-person-circle"></i> Profile</a>
+        </nav>
+        <div style="position:absolute; bottom:24px; left:0; right:0; padding:0 24px;">
+            <a href="/Auth/Logout" style="color:rgba(255,255,255,0.7); text-decoration:none; font-size:0.9rem;">
+                <i class="bi bi-box-arrow-left"></i> Logout
+            </a>
+        </div>
+    </div>
+
+    <div class="main-content">
+
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success border-0 mb-3" style="border-radius:12px;">
+                @TempData["Success"]
+            </div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger border-0 mb-3" style="border-radius:12px;">
+                @TempData["Error"]
+            </div>
+        }
+
+        <div class="page-header">
+            <div>
+                <h4 style="margin:0; font-weight:700; color:#333;">Meetings</h4>
+                <p style="margin:0; color:#888; font-size:0.9rem;">Manage all your meetings</p>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+                <form method="post" action="/Calendar/SyncGoogle">
+                    <button type="submit" class="btn btn-outline-primary" style="border-radius:10px;">
+                        <i class="bi bi-google"></i> Sync Google Calendar
+                    </button>
+                </form>
+                <form method="post" action="/Calendar/SyncMicrosoft">
+                    <button type="submit" class="btn btn-outline-primary" style="border-radius:10px; color:#0078d4; border-color:#0078d4;">
+                        <i class="bi bi-microsoft"></i> Sync Microsoft Calendar
+                    </button>
+                </form>
+                <a href="/Meeting/Create" class="btn btn-primary" style="border-radius:10px; background:linear-gradient(135deg,#667eea,#764ba2); border:none;">
+                    <i class="bi bi-plus-lg"></i> New Meeting
+                </a>
+            </div>
+        </div>
+
+        <!-- Search, Sort & Filter -->
+        <div class="search-bar">
+            <form method="get" action="/Meeting">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-5">
+                        <label class="form-label" style="font-weight:600; color:#444;">🔍 Search</label>
+                        <input type="text" name="search" class="form-control"
+                            placeholder="Search by title or description..."
+                            value="@ViewBag.Search" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" style="font-weight:600; color:#444;">🎯 Filter by Status</label>
+                        <select name="status" class="form-select">
+                            <option value="">All Statuses</option>
+                            <option value="Upcoming" selected="@(ViewBag.Status == "Upcoming")">Upcoming</option>
+                            <option value="Completed" selected="@(ViewBag.Status == "Completed")">Completed</option>
+                            <option value="InProgress" selected="@(ViewBag.Status == "InProgress")">In Progress</option>
+                            <option value="Cancelled" selected="@(ViewBag.Status == "Cancelled")">Cancelled</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" style="font-weight:600; color:#444;">↕️ Sort By</label>
+                        <select name="sort" class="form-select">
+                            <option value="date_desc" selected="@(ViewBag.Sort == "date_desc")">Newest First</option>
+                            <option value="date_asc" selected="@(ViewBag.Sort == "date_asc")">Oldest First</option>
+                            <option value="title_asc" selected="@(ViewBag.Sort == "title_asc")">Title A-Z</option>
+                            <option value="title_desc" selected="@(ViewBag.Sort == "title_desc")">Title Z-A</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-search w-100">
+                            <i class="bi bi-search"></i> Search
+                        </button>
+                    </div>
+                </div>
+                @if (!string.IsNullOrEmpty(ViewBag.Search as string) || !string.IsNullOrEmpty(ViewBag.Status as string))
+                {
+                    <div class="mt-2">
+                        <a href="/Meeting" class="btn btn-outline-secondary btn-sm" style="border-radius:8px;">
+                            <i class="bi bi-x-circle"></i> Clear Filters
+                        </a>
+                    </div>
+                }
+            </form>
+        </div>
+
+        <!-- Results count -->
+        <div class="results-info">
+            Showing <strong>@ViewBag.TotalCount</strong> meeting(s)
+            @if (!string.IsNullOrEmpty(ViewBag.Search as string))
+            {
+                <span> for "<strong>@ViewBag.Search</strong>"</span>
+            }
+            @if (!string.IsNullOrEmpty(ViewBag.Status as string))
+            {
+                <span> — Status: <strong>@ViewBag.Status</strong></span>
+            }
+        </div>
+
+        @if (!Model.Any())
+        {
+            <div class="empty-state">
+                <div><i class="bi bi-calendar-x"></i></div>
+                @if (!string.IsNullOrEmpty(ViewBag.Search as string) || !string.IsNullOrEmpty(ViewBag.Status as string))
+                {
+                    <h5>No meetings found</h5>
+                    <p>Try adjusting your search or filters</p>
+                    <a href="/Meeting" class="btn btn-outline-primary" style="border-radius:10px;">Clear Filters</a>
+                }
+                else
+                {
+                    <h5>No meetings yet</h5>
+                    <p>Create a meeting or sync from your calendar</p>
+                    <a href="/Meeting/Create" class="btn btn-primary" style="border-radius:10px; background:linear-gradient(135deg,#667eea,#764ba2); border:none;">
+                        <i class="bi bi-plus-lg"></i> Create Meeting
+                    </a>
+                }
+            </div>
+        }
+        else
+        {
+            @foreach (var meeting in Model)
+            {
+                <div class="meeting-card">
+                    <div class="meeting-date-box">
+                        <div class="day">@meeting.ScheduledAt.Day</div>
+                        <div class="month">@meeting.ScheduledAt.ToString("MMM")</div>
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="d-flex align-items-center gap-2">
+                            <span style="font-weight:600; color:#333; font-size:1.05rem;">@meeting.Title</span>
+                            @if (!string.IsNullOrEmpty(meeting.CalendarProvider))
+                            {
+                                <span class="calendar-provider-badge provider-@meeting.CalendarProvider">
+                                    @if (meeting.CalendarProvider == "Google")
+                                    {
+                                        <i class="bi bi-google"></i>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-microsoft"></i>
+                                    }
+                                    @meeting.CalendarProvider
+                                </span>
+                            }
+                        </div>
+                        <div style="color:#888; font-size:0.85rem;">
+                            <i class="bi bi-clock"></i> @meeting.ScheduledAt.ToString("hh:mm tt")
+                            @if (!string.IsNullOrEmpty(meeting.Description))
+                            {
+                                <span class="ms-2">@meeting.Description</span>
+                            }
+                            @if (!string.IsNullOrEmpty(meeting.MeetingUrl))
+                            {
+                                <span class="ms-2">
+                                    <i class="bi bi-link-45deg"></i>
+                                    <a href="@meeting.MeetingUrl" target="_blank">Join Link</a>
+                                </span>
+                            }
+                        </div>
+                    </div>
+                    <span class="status-badge status-@meeting.Status">@meeting.Status</span>
+                    <div class="d-flex gap-2">
+                        <a href="/Meeting/Details/@meeting.Id" class="btn btn-sm btn-outline-primary" style="border-radius:8px;">
+                            <i class="bi bi-eye"></i> View
+                        </a>
+                        <form method="post" action="/Meeting/Delete/@meeting.Id" style="display:inline;">
+                            <button type="submit" class="btn btn-sm btn-outline-danger" style="border-radius:8px;"
+                                onclick="return confirm('Delete this meeting?')">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+</body>
+</html>

@@ -1,0 +1,259 @@
+@{
+    ViewData["Title"] = "My Profile";
+    Layout = null;
+    var user = ViewBag.User as MeetingAssistant.Web.Models.ApplicationUser;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Profile - Meeting Assistant</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet" />
+    <style>
+        body { background: #f0f2f5; font-family: 'Segoe UI', sans-serif; }
+        .sidebar {
+            width: 260px;
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            position: fixed;
+            left: 0; top: 0;
+            padding: 24px 0;
+            color: white;
+        }
+        .sidebar-brand {
+            padding: 0 24px 24px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            margin-bottom: 16px;
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+        .sidebar-nav a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 24px;
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            transition: all 0.2s;
+            font-size: 0.95rem;
+        }
+        .sidebar-nav a:hover, .sidebar-nav a.active {
+            background: rgba(255,255,255,0.15);
+            color: white;
+        }
+        .main-content { margin-left: 260px; padding: 32px; }
+        .profile-card {
+            background: white;
+            border-radius: 16px;
+            padding: 32px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            margin-bottom: 24px;
+        }
+        .avatar-large {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin: 0 auto 16px;
+        }
+        .stat-card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            text-align: center;
+        }
+        .stat-value { font-size: 2rem; font-weight: 700; color: #333; }
+        .stat-label { color: #888; font-size: 0.85rem; }
+        .form-control {
+            border-radius: 10px;
+            border: 1.5px solid #e0e0e0;
+            padding: 10px 14px;
+        }
+        .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102,126,234,0.15);
+        }
+        .btn-save {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 10px;
+            padding: 10px 28px;
+            font-weight: 600;
+            color: white;
+        }
+        .info-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .info-row:last-child { border-bottom: none; }
+        .info-label {
+            color: #888;
+            font-size: 0.85rem;
+            min-width: 140px;
+            font-weight: 500;
+        }
+        .info-value { color: #333; font-size: 0.95rem; }
+        .provider-badge {
+            border-radius: 20px;
+            padding: 4px 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-brand">🤝 MeetingAssistant</div>
+        <nav class="sidebar-nav">
+            <a href="/Dashboard/Analytics"><i class="bi bi-bar-chart"></i> Analytics</a>
+            <a href="/Meeting"><i class="bi bi-camera-video"></i> Meetings</a>
+            <a href="/Transcript"><i class="bi bi-file-text"></i> Transcripts</a>
+            <a href="/ActionItem"><i class="bi bi-check2-square"></i> Action Items</a>
+            <a href="/Profile" class="active"><i class="bi bi-person-circle"></i> Profile</a>
+        </nav>
+        <div style="position:absolute; bottom:24px; left:0; right:0; padding:0 24px;">
+            <a href="/Auth/Logout" style="color:rgba(255,255,255,0.7); text-decoration:none; font-size:0.9rem;">
+                <i class="bi bi-box-arrow-left"></i> Logout
+            </a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="mb-4 d-flex align-items-center justify-content-between">
+            <div>
+                <h4 style="margin:0; font-weight:700; color:#333;">My Profile</h4>
+                <p style="margin:0; color:#888; font-size:0.9rem;">Manage your account information</p>
+            </div>
+            <a href="/Dashboard" class="btn btn-outline-secondary" style="border-radius:10px;">
+                <i class="bi bi-arrow-left"></i> Back to Dashboard
+            </a>
+        </div>
+
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success border-0 mb-4" style="border-radius:12px;">
+                ✅ @TempData["Success"]
+            </div>
+        }
+
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="profile-card text-center">
+                    <div class="avatar-large">
+                        @(user?.FullName?.Substring(0, 1)?.ToUpper() ?? "U")
+                    </div>
+                    <h5 style="font-weight:700; color:#333; margin-bottom:4px;">@user?.FullName</h5>
+                    <p style="color:#888; font-size:0.9rem; margin-bottom:16px;">@user?.Email</p>
+
+                    <div class="d-flex justify-content-center gap-2 mb-3">
+                        @if (!string.IsNullOrEmpty(user?.GoogleId))
+                        {
+                            <span class="provider-badge" style="background:#e8f4fd; color:#0d6efd;">
+                                <i class="bi bi-google"></i> Google
+                            </span>
+                        }
+                        @if (!string.IsNullOrEmpty(user?.MicrosoftId))
+                        {
+                            <span class="provider-badge" style="background:#e8f0fe; color:#0078d4;">
+                                <i class="bi bi-microsoft"></i> Microsoft
+                            </span>
+                        }
+                    </div>
+
+                    <div class="info-row">
+                        <span class="info-label"><i class="bi bi-calendar3"></i> Joined</span>
+                        <span class="info-value">@user?.CreatedAt.ToString("MMM dd, yyyy")</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label"><i class="bi bi-clock"></i> Last Login</span>
+                        <span class="info-value">@(user?.LastLoginAt?.ToString("MMM dd, yyyy") ?? "Today")</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-8">
+                <div class="profile-card mb-4">
+                    <h5 style="font-weight:700; color:#333; margin-bottom:20px;">✏️ Edit Profile</h5>
+                    <form method="post" action="/Profile/Update">
+                        <div class="mb-3">
+                            <label class="form-label" style="font-weight:600; color:#444;">Full Name</label>
+                            <input type="text" name="fullName" class="form-control"
+                                value="@user?.FullName" required />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" style="font-weight:600; color:#444;">Email Address</label>
+                            <input type="email" class="form-control" value="@user?.Email" disabled
+                                style="background:#f8f9fa; color:#888;" />
+                            <div style="font-size:0.8rem; color:#aaa; margin-top:4px;">
+                                Email is managed by your OAuth provider and cannot be changed here.
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-save">
+                            <i class="bi bi-save"></i> Save Changes
+                        </button>
+                    </form>
+                </div>
+
+                <div class="profile-card">
+                    <h5 style="font-weight:700; color:#333; margin-bottom:20px;">📊 Your Activity</h5>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="stat-card">
+                                <div class="stat-value" style="color:#667eea;">@ViewBag.TotalMeetings</div>
+                                <div class="stat-label">Total Meetings</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="stat-card">
+                                <div class="stat-value" style="color:#198754;">@ViewBag.CompletedMeetings</div>
+                                <div class="stat-label">Completed</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="stat-card">
+                                <div class="stat-value" style="color:#f57c00;">@ViewBag.TotalTranscripts</div>
+                                <div class="stat-label">Transcripts</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="stat-card">
+                                <div class="stat-value" style="color:#764ba2;">@ViewBag.TotalActionItems</div>
+                                <div class="stat-label">Action Items</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="stat-card">
+                                <div class="stat-value" style="color:#198754;">@ViewBag.CompletedActionItems</div>
+                                <div class="stat-label">Tasks Done</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="stat-card">
+                                <div class="stat-value" style="color:#0d6efd;">
+                                    @(ViewBag.TotalActionItems > 0
+                                        ? $"{(int)((double)ViewBag.CompletedActionItems / ViewBag.TotalActionItems * 100)}%"
+                                        : "0%")
+                                </div>
+                                <div class="stat-label">Completion Rate</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

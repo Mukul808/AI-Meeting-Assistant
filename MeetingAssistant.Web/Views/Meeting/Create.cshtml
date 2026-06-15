@@ -1,0 +1,145 @@
+@{
+    ViewData["Title"] = "Create Meeting";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Create Meeting - Meeting Assistant</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet" />
+    <style>
+        body { background: #f0f2f5; font-family: 'Segoe UI', sans-serif; }
+        .sidebar {
+            width: 260px;
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            position: fixed;
+            left: 0; top: 0;
+            padding: 24px 0;
+            color: white;
+        }
+        .sidebar-brand {
+            padding: 0 24px 24px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            margin-bottom: 16px;
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+        .sidebar-nav a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 24px;
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            transition: all 0.2s;
+            font-size: 0.95rem;
+        }
+        .sidebar-nav a:hover, .sidebar-nav a.active {
+            background: rgba(255,255,255,0.15);
+            color: white;
+        }
+        .main-content { margin-left: 260px; padding: 32px; }
+        .form-card {
+            background: white;
+            border-radius: 16px;
+            padding: 32px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            max-width: 680px;
+        }
+        .form-label { font-weight: 600; color: #444; }
+        .form-control, .form-select {
+            border-radius: 10px;
+            border: 1.5px solid #e0e0e0;
+            padding: 10px 14px;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102,126,234,0.15);
+        }
+        .btn-submit {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 10px;
+            padding: 12px 32px;
+            font-weight: 600;
+            color: white;
+        }
+        .btn-submit:hover { opacity: 0.9; color: white; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-brand">🤝 MeetingAssistant</div>
+        <nav class="sidebar-nav">
+            <a href="/Dashboard/Analytics"><i class="bi bi-bar-chart"></i> Analytics</a>
+            <a href="/Meeting" class="active"><i class="bi bi-camera-video"></i> Meetings</a>
+            <a href="/Transcript"><i class="bi bi-file-text"></i> Transcripts</a>
+            <a href="/ActionItem"><i class="bi bi-check2-square"></i> Action Items</a>
+            <a href="/Profile"><i class="bi bi-person-circle"></i> Profile</a>
+        </nav>
+        <div style="position:absolute; bottom:24px; left:0; right:0; padding:0 24px;">
+            <a href="/Auth/Logout" style="color:rgba(255,255,255,0.7); text-decoration:none; font-size:0.9rem;">
+                <i class="bi bi-box-arrow-left"></i> Logout
+            </a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="mb-4">
+            <a href="/Meeting" style="color:#667eea; text-decoration:none;">
+                <i class="bi bi-arrow-left"></i> Back to Meetings
+            </a>
+        </div>
+
+        <div class="form-card">
+            <h4 style="font-weight:700; color:#333; margin-bottom:24px;">📅 Schedule New Meeting</h4>
+
+            <form method="post" action="/Meeting/CreateFromParts">
+                <div class="mb-3">
+                    <label class="form-label">Meeting Title *</label>
+                    <input type="text" name="title" class="form-control"
+                        placeholder="e.g. Q2 Product Review" required />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Description</label>
+                    <textarea name="description" class="form-control" rows="3"
+                        placeholder="What is this meeting about?"></textarea>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">📅 Date *</label>
+                        <input type="date" name="meetingDate" class="form-control" required
+                            min="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">🕐 Time *</label>
+                        <input type="time" name="meetingTime" class="form-control" required />
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label">Meeting URL <span style="color:#aaa; font-weight:400;">(optional)</span></label>
+                    <input type="url" name="meetingUrl" class="form-control"
+                        placeholder="e.g. https://zoom.us/j/123456789" />
+                </div>
+
+                <div class="d-flex gap-3">
+                    <button type="submit" class="btn btn-submit">
+                        <i class="bi bi-calendar-plus"></i> Schedule Meeting
+                    </button>
+                    <a href="/Meeting" class="btn btn-outline-secondary" style="border-radius:10px; padding:12px 24px;">
+                        Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

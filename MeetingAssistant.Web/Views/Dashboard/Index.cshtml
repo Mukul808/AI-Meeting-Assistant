@@ -1,0 +1,351 @@
+@{
+    ViewData["Title"] = "Dashboard";
+    Layout = null;
+    var upcomingMeetings = ViewBag.UpcomingMeetings as List<MeetingAssistant.Web.Models.Meeting> ?? new();
+    var pastMeetings = ViewBag.PastMeetings as List<MeetingAssistant.Web.Models.Meeting> ?? new();
+    var actionItems = ViewBag.ActionItems as List<MeetingAssistant.Web.Models.ActionItem> ?? new();
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard - Meeting Assistant</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet" />
+    <style>
+        body { background: #f0f2f5; font-family: 'Segoe UI', sans-serif; }
+        .sidebar {
+            width: 260px;
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            position: fixed;
+            left: 0; top: 0;
+            padding: 24px 0;
+            color: white;
+        }
+        .sidebar-brand {
+            padding: 0 24px 24px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            margin-bottom: 16px;
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+        .sidebar-nav a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 24px;
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            transition: all 0.2s;
+            font-size: 0.95rem;
+        }
+        .sidebar-nav a:hover, .sidebar-nav a.active {
+            background: rgba(255,255,255,0.15);
+            color: white;
+        }
+        .main-content { margin-left: 260px; padding: 32px; }
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 32px;
+        }
+        .stat-card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            border: none;
+        }
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            margin-bottom: 12px;
+        }
+        .stat-value { font-size: 2rem; font-weight: 700; color: #333; }
+        .stat-label { color: #888; font-size: 0.85rem; }
+        .section-card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            margin-bottom: 24px;
+        }
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 16px;
+        }
+        .meeting-item {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 12px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .meeting-item:last-child { border-bottom: none; }
+        .meeting-date {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-radius: 10px;
+            padding: 8px 12px;
+            text-align: center;
+            min-width: 52px;
+            font-size: 0.8rem;
+        }
+        .meeting-date .day { font-size: 1.3rem; font-weight: 700; line-height: 1; }
+        .action-badge {
+            background: #fff3cd;
+            color: #856404;
+            border-radius: 20px;
+            padding: 4px 12px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        .empty-state { text-align: center; padding: 32px; color: #aaa; }
+        .empty-state i { font-size: 2.5rem; margin-bottom: 8px; }
+        .avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .avatar:hover { transform: scale(1.1); }
+        #sessionWarning {
+            display: none;
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 12px;
+            padding: 16px 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            max-width: 320px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Session Warning Toast -->
+    <div id="sessionWarning">
+        ⏱️ <strong>Session expiring soon!</strong><br>
+        <small>You will be logged out in <span id="countdown">60</span> seconds due to inactivity.</small>
+        <div class="mt-2">
+            <button onclick="resetTimer()" class="btn btn-sm btn-warning" style="border-radius:8px;">
+                Stay Logged In
+            </button>
+        </div>
+    </div>
+
+    <div class="sidebar">
+        <div class="sidebar-brand">🤝 MeetingAssistant</div>
+        <nav class="sidebar-nav">
+            <a href="/Dashboard/Analytics"><i class="bi bi-bar-chart"></i> Analytics</a>
+            <a href="/Meeting"><i class="bi bi-camera-video"></i> Meetings</a>
+            <a href="/Transcript"><i class="bi bi-file-text"></i> Transcripts</a>
+            <a href="/ActionItem"><i class="bi bi-check2-square"></i> Action Items</a>
+            <a href="/Profile"><i class="bi bi-person-circle"></i> Profile</a>
+        </nav>
+        <div style="position:absolute; bottom:24px; left:0; right:0; padding:0 24px;">
+            <a href="/Auth/Logout" style="color:rgba(255,255,255,0.7); text-decoration:none; font-size:0.9rem;">
+                <i class="bi bi-box-arrow-left"></i> Logout
+            </a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="topbar">
+            <div>
+                <h4 style="margin:0; font-weight:700; color:#333;">Welcome back, @ViewBag.UserName! 👋</h4>
+                <p style="margin:0; color:#888; font-size:0.9rem;">@DateTime.Now.ToString("dddd, MMMM dd yyyy")</p>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <a href="/Meeting/Create" class="btn btn-primary" style="border-radius:10px; background:linear-gradient(135deg,#667eea,#764ba2); border:none;">
+                    <i class="bi bi-plus-lg"></i> New Meeting
+                </a>
+                <a href="/Profile" style="text-decoration:none;">
+                    <div class="avatar" title="View Profile">
+                        @(ViewBag.UserName?.ToString()?.Substring(0,1)?.ToUpper() ?? "U")
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="stat-icon" style="background:#e8f4fd;">📅</div>
+                    <div class="stat-value">@upcomingMeetings.Count</div>
+                    <div class="stat-label">Upcoming Meetings</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="stat-icon" style="background:#e8f8e8;">✅</div>
+                    <div class="stat-value">@pastMeetings.Count</div>
+                    <div class="stat-label">Past Meetings</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="stat-icon" style="background:#fff3e0;">⚡</div>
+                    <div class="stat-value">@actionItems.Count</div>
+                    <div class="stat-label">Pending Actions</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="stat-icon" style="background:#f3e8ff;">🤖</div>
+                    <div class="stat-value">AI</div>
+                    <div class="stat-label">Ready to Analyse</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="section-card">
+                    <div class="section-title">📅 Upcoming Meetings</div>
+                    @if (!upcomingMeetings.Any())
+                    {
+                        <div class="empty-state">
+                            <div><i class="bi bi-calendar-x"></i></div>
+                            <div>No upcoming meetings</div>
+                            <a href="/Meeting/Create" class="btn btn-sm btn-outline-primary mt-2">Schedule one</a>
+                        </div>
+                    }
+                    else
+                    {
+                        @foreach (var meeting in upcomingMeetings)
+                        {
+                            <div class="meeting-item">
+                                <div class="meeting-date">
+                                    <div class="day">@meeting.ScheduledAt.Day</div>
+                                    <div>@meeting.ScheduledAt.ToString("MMM")</div>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <div style="font-weight:600; color:#333;">@meeting.Title</div>
+                                    <div style="color:#888; font-size:0.85rem;">@meeting.ScheduledAt.ToString("hh:mm tt")</div>
+                                </div>
+                                <span class="badge" style="background:#e8f4fd; color:#0d6efd;">@meeting.Status</span>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="section-card">
+                    <div class="section-title">⚡ Pending Action Items</div>
+                    @if (!actionItems.Any())
+                    {
+                        <div class="empty-state">
+                            <div><i class="bi bi-check2-all"></i></div>
+                            <div>No pending action items</div>
+                        </div>
+                    }
+                    else
+                    {
+                        @foreach (var item in actionItems)
+                        {
+                            <div class="meeting-item">
+                                <div class="flex-grow-1">
+                                    <div style="font-weight:600; color:#333;">@item.Title</div>
+                                    <div style="color:#888; font-size:0.85rem;">@item.Meeting?.Title</div>
+                                </div>
+                                @if (item.DueDate.HasValue)
+                                {
+                                    <span class="action-badge">Due @item.DueDate.Value.ToString("MMM dd")</span>
+                                }
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+
+            <div class="col-12">
+                <div class="section-card">
+                    <div class="section-title">🕐 Recent Past Meetings</div>
+                    @if (!pastMeetings.Any())
+                    {
+                        <div class="empty-state">
+                            <div><i class="bi bi-clock-history"></i></div>
+                            <div>No past meetings yet</div>
+                        </div>
+                    }
+                    else
+                    {
+                        @foreach (var meeting in pastMeetings)
+                        {
+                            <div class="meeting-item">
+                                <div class="meeting-date" style="background:#e0e0e0; color:#555;">
+                                    <div class="day">@meeting.ScheduledAt.Day</div>
+                                    <div>@meeting.ScheduledAt.ToString("MMM")</div>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <div style="font-weight:600; color:#333;">@meeting.Title</div>
+                                    <div style="color:#888; font-size:0.85rem;">@meeting.ScheduledAt.ToString("hh:mm tt")</div>
+                                </div>
+                                <a href="/Transcript/Upload/@meeting.Id" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-upload"></i> Upload Transcript
+                                </a>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let inactivityTimer;
+        let warningTimer;
+        let countdownTimer;
+        let countdownValue = 60;
+
+        function resetTimer() {
+            clearTimeout(inactivityTimer);
+            clearTimeout(warningTimer);
+            clearInterval(countdownTimer);
+            countdownValue = 60;
+            document.getElementById('sessionWarning').style.display = 'none';
+
+            warningTimer = setTimeout(() => {
+                document.getElementById('sessionWarning').style.display = 'block';
+                countdownTimer = setInterval(() => {
+                    countdownValue--;
+                    document.getElementById('countdown').textContent = countdownValue;
+                    if (countdownValue <= 0) clearInterval(countdownTimer);
+                }, 1000);
+            }, 14 * 60 * 1000);
+
+            inactivityTimer = setTimeout(() => {
+                window.location.href = '/Auth/Logout?sessionExpired=true';
+            }, 15 * 60 * 1000);
+        }
+
+        document.addEventListener('mousemove', resetTimer);
+        document.addEventListener('keypress', resetTimer);
+        document.addEventListener('click', resetTimer);
+        document.addEventListener('scroll', resetTimer);
+        resetTimer();
+    </script>
+</body>
+</html>
